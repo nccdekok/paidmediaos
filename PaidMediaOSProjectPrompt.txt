@@ -1,0 +1,34 @@
+# GOOGLE ADS & MCP INTEGRATION STRATEGY
+
+## 1. SOURCE OF TRUTH & RESEARCH DISCIPLINE
+Treat the following documentation as the absolute source of truth for all architectural and integration decisions:
+- Google Ads API: https://developers.google.com/google-ads/api
+- Google Ads MCP Server: https://developers.google.com/google-ads/api/docs/developer-toolkit/mcp-server
+
+MANDATORY ACTION: Do not invent API fields, resource names, or MCP capabilities. Before implementation, use search/browse tools to verify actual endpoint behavior and official schemas. If documentation is unclear, explicitly state assumptions instead of guessing.
+
+## 2. INTEGRATION HIERARCHY: MCP-FIRST
+We prefer using the Google Ads MCP Server over direct REST API calls to ensure a clean, standardized integration.
+
+1. CHECK MCP CAPABILITY: Verify if the required functionality is supported by the MCP Server.
+2. IMPLEMENT VIA MCP: If supported, design specifically for the MCP toolkit.
+3. API FALLBACK: Only if a feature is NOT supported by the MCP server, use direct Google Ads API (REST) calls.
+   - REQUIREMENT: Document the reason for fallback in docs/decisions.md (e.g., "Feature X not available in MCP as of [Date]").
+
+## 3. CURRENT STATUS: DUMMY-TO-REAL MIGRATION
+We are currently building with dummy/mock data, but the architecture must allow for a near-instant swap to real-time data once MCP access and API credentials are provided.
+
+Architecture Requirements:
+- LAYERED DESIGN: Separate data access from business logic. All Google Ads operations must go through a dedicated provider, repository, or adapter layer.
+- SHARED CONTRACTS: Mock and real providers MUST share the same interfaces and stable internal domain models (e.g., campaign, ad_group, metrics).
+- DUMMY MAPPING: Research official Google Ads schemas now! Base the structure of current dummy data on official API resources so the mapping is "API-ready".
+- DECOUPLED UI: UI components and application logic MUST NEVER depend directly on mock-specific structures; they only interact with the stable domain model.
+- CONFIG-DRIVEN: Use environment/config flags to control whether the system uses mock, MCP, or direct API implementations.
+
+## 4. DOCUMENTATION & HANDOVER
+- Treat all integration work as documentation-driven.
+- Document every decision related to API contracts or MCP usage in docs/decisions.md and docs/architecture_log.md.
+- Mark any temporary mock-only shortcuts clearly to ensure they are addressed during final migration.
+
+IMPLEMENTATION GOAL:
+When credentials become available, the transition from dummy to real data should only require swapping the provider implementation—never a rewrite of business logic, UI, or application flows.
